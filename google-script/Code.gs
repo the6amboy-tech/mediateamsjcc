@@ -84,10 +84,10 @@ function doPost(e) {
     let mismatch = actual.length ^ expected.length;
     for (let i = 0; i < expected.length; i++) mismatch |= expected.charCodeAt(i) ^ (actual.charCodeAt(i) || 0);
     if (mismatch) throw new Error('Unauthorized');
-    if (['site', 'adminSettings', 'saveSite', 'saveForm', 'updateRecord', 'archiveRecord'].includes(request.action)) return json(adminAction(request));
+    if (['site', 'adminSettings', 'saveSite', 'saveForm', 'updateRecord', 'archiveRecord', 'reviewRecord'].includes(request.action)) return json(adminAction(request));
     const sheet = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('DATA_SHEET_ID')).getSheetByName('Dashboard records');
     const rows = sheet.getDataRange().getValues().slice(1);
-    if (request.action === 'list') return json({ok: true, records: rows.filter(r => r[0]).map(r => ({id: String(r[0]), submittedAt: r[1], name: r[2], registration: r[3], className: r[4], contact: r[5], willing: r[6], signature: r[7], hasPhoto: Boolean(r[8]), archived: r[10] === true, version: String(r[11] || r[1])}))});
+    if (request.action === 'list') return json({ok: true, records: rows.filter(r => r[0]).map(r => ({id: String(r[0]), submittedAt: r[1], name: r[2], registration: r[3], className: r[4], contact: r[5], willing: r[6], signature: r[7], hasPhoto: Boolean(r[8]), archived: r[10] === true, version: String(r[11] || r[1]), status: ['Approved','Rejected'].includes(r[12]) ? r[12] : 'Pending'}))});
     if (request.action === 'photo') {
       const row = rows.find(r => String(r[0]) === String(request.id));
       if (!row || !row[8]) throw new Error('Picture not found');
@@ -105,7 +105,7 @@ function json(value) { return ContentService.createTextOutput(JSON.stringify(val
 function upgradeAdmin() {
   FormApp.openById(FORM_ID).setDescription('Enter your details, upload one picture, and confirm your purchase choice.');
   const sheet = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('DATA_SHEET_ID')).getSheetByName('Dashboard records');
-  sheet.getRange(1, 11, 1, 2).setValues([['Archived', 'Updated at']]);
+  sheet.getRange(1, 11, 1, 4).setValues([['Archived', 'Updated at', 'Review status', 'Reviewed at']]);
   console.log('Admin tools enabled and Google Form description shortened.');
 }
 
@@ -141,9 +141,12 @@ function adminAction(request) {
     const rows = sheet.getDataRange().getValues();
     const index = rows.findIndex((r, i) => i > 0 && String(r[0]) === String(request.id));
     if (index < 1) throw new Error('Submission not found');
-    const row = rows[index].slice(); while (row.length < 12) row.push('');
+    const row = rows[index].slice(); while (row.length < 14) row.push('');
     if (String(row[11] || row[1]) !== input.version) throw new Error('This submission changed. Refresh and try again.');
-    if (request.action === 'archiveRecord') {
+    if (request.action === 'reviewRecord') {
+      if (!['Pending','Approved','Rejected'].includes(input.status)) throw new Error('Invalid review status');
+      row[12] = input.status; row[13] = new Date().toISOString();
+    } else if (request.action === 'archiveRecord') {
       if (typeof input.archived !== 'boolean') throw new Error('Invalid archive setting');
       row[10] = input.archived;
     } else if (request.action === 'updateRecord') {
@@ -159,7 +162,7 @@ function adminAction(request) {
       row[5] = safe(input.contact.trim()); row[6] = input.willing; row[7] = safe(input.signature.trim());
     } else throw new Error('Invalid action');
     row[11] = new Date().toISOString();
-    sheet.getRange(index + 1, 1, 1, 12).setValues([row.slice(0, 12)]);
+    sheet.getRange(index + 1, 1, 1, 14).setValues([row.slice(0, 14)]);
     return {ok: true};
   } finally { lock.releaseLock(); }
 }

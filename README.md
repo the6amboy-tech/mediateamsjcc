@@ -47,3 +47,7 @@ Production build and TypeScript checks pass. Authentication checks cover unautho
 The authenticated dashboard includes Website editor and Form settings. Website text, branding, an optional announcement and three colour palettes persist in Google Script Properties. Publishing expires the public content cache immediately. Google Form title, description, confirmation message and response availability can be edited directly. Full question and upload settings are linked to the owner’s Google Form editor.
 
 Student details can be corrected in the dashboard while the original Form response remains unchanged. Updating a class moves its image to the corresponding private class folder. Archive and restore are reversible; records and original images are retained. Version checks reject conflicting edits. All mutations require a valid admin session, a matching request Origin and a server-signed payload that includes the full edit. Credentials are configured only in ignored local environment files and Vercel environment settings.
+
+## Submission review
+
+Every submission starts Pending. Admins can approve, reject, or return a request to Pending from its detail view. Review badges, counts and a filter show the current decision. Status and review time are stored with the Google-backed dashboard record. Editing details, changing classes and archiving preserve the review status. Review decisions do not send notifications or change the student’s original Google Form response.
