@@ -37,3 +37,7 @@ Environment variables: `GOOGLE_FORM_URL`, `GOOGLE_SCRIPT_URL` (deployed `/exec` 
 Do not commit `.env.local`, credentials, student information or pictures. The dashboard password is delivered separately to the owner. Re-deploy the Apps Script web app after changing its code; saving an editor file alone does not update a deployed version. Keep the Google account and Vercel project under the media team's control.
 
 `google-script/Code.gs` contains the readable source for the same automation. `setupForm` is idempotent and refuses to replace existing questions when responses already exist. Google does not expose file-upload creation through the Apps Script Forms service, so that one item is configured in the Form editor.
+
+## Validation
+
+Production build and TypeScript checks pass. Authentication checks cover unauthorized access, Origin rejection, password validation, session flags and logout. The real Google endpoint rejects unsigned requests and accepts signed requests. A mocked submission verifies class normalization, picture-to-student association, private folder routing, duplicate protection and formula escaping without creating production student records. The published form was checked for all five typed fields, Yes/No choices and the single-image limit.
