@@ -21,7 +21,7 @@ The installable `saveSubmission` trigger normalizes the class to uppercase and c
 
 The dashboard groups pictures by class, shows the matching student details, searches names/registration numbers, filters willingness to buy, exports filtered CSV details and downloads image previews. Empty states use real data only.
 
-An eight-hour HttpOnly, Secure, SameSite=Strict signed cookie protects every data and image request. Passwords are stored as salted scrypt hashes. Login/logout require a matching Origin and Host. Login throttling is best-effort per server instance; use Vercel Firewall for shared enforcement if needed.
+The admin username is configured with `ADMIN_USERNAME`. Login requires both username and password. An eight-hour HttpOnly, Secure, SameSite=Strict signed cookie protects every data and image request. Passwords are stored as salted scrypt hashes. Login/logout require a matching Origin and Host. Login throttling is best-effort per server instance; use Vercel Firewall for shared enforcement if needed.
 
 The Google web app executes as the owner and accepts requests from the Vercel server. Requests must have an HMAC-SHA256 signature and a timestamp within 60 seconds. The signing secret stays in Script Properties and server-only Vercel environment variables. The server never exposes Google file IDs or API secrets to student visitors. Preview images are resized and stripped of metadata before delivery. Downloaded images are JPEG previews, rather than the original Drive files.
 
@@ -32,7 +32,7 @@ The Google web app executes as the owner and accepts requests from the Vercel se
 3. `npm run dev`
 4. `npm run check` and `npm run build`
 
-Environment variables: `GOOGLE_FORM_URL`, `GOOGLE_SCRIPT_URL` (deployed `/exec` URL), `GOOGLE_SCRIPT_SECRET` (the `DASHBOARD_SECRET` Script Property), `ADMIN_PASSWORD_HASH` (`salt:hexScryptHash`, Node default parameters, 64 bytes), and `SESSION_SECRET` (at least 32 random bytes).
+Environment variables: `GOOGLE_FORM_URL`, `GOOGLE_SCRIPT_URL` (deployed `/exec` URL), `GOOGLE_SCRIPT_SECRET` (the `DASHBOARD_SECRET` Script Property), `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` (`salt:hexScryptHash`, Node default parameters, 64 bytes), and `SESSION_SECRET` (at least 32 random bytes).
 
 Do not commit `.env.local`, credentials, student information or pictures. The dashboard password is delivered separately to the owner. Re-deploy the Apps Script web app after changing its code; saving an editor file alone does not update a deployed version. Keep the Google account and Vercel project under the media team's control.
 
@@ -41,3 +41,9 @@ Do not commit `.env.local`, credentials, student information or pictures. The da
 ## Validation
 
 Production build and TypeScript checks pass. Authentication checks cover unauthorized access, Origin rejection, password validation, session flags and logout. The real Google endpoint rejects unsigned requests and accepts signed requests. A mocked submission verifies class normalization, picture-to-student association, private folder routing, duplicate protection and formula escaping without creating production student records. The published form was checked for all five typed fields, Yes/No choices and the single-image limit.
+
+## Admin editing
+
+The authenticated dashboard includes Website editor and Form settings. Website text, branding, an optional announcement and three colour palettes persist in Google Script Properties. Publishing expires the public content cache immediately. Google Form title, description, confirmation message and response availability can be edited directly. Full question and upload settings are linked to the owner’s Google Form editor.
+
+Student details can be corrected in the dashboard while the original Form response remains unchanged. Updating a class moves its image to the corresponding private class folder. Archive and restore are reversible; records and original images are retained. Version checks reject conflicting edits. All mutations require a valid admin session, a matching request Origin and a server-signed payload that includes the full edit. Credentials are configured only in ignored local environment files and Vercel environment settings.

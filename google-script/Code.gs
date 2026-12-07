@@ -9,7 +9,7 @@ function setupForm() {
     const uploads = form.getItems().filter(i => i.getType() === FormApp.ItemType.FILE_UPLOAD);
     form.getItems().filter(i => i.getType() !== FormApp.ItemType.FILE_UPLOAD).reverse().forEach(i => form.deleteItem(i));
     form.setTitle('SJCC Media Team — Photo Purchase Form')
-      .setDescription('Fill in your details and tell us whether you would like to buy your picture. Type your class and section together, for example: 2 BBA B. Your details and uploaded picture are for the SJCC media team only.')
+      .setDescription('Enter your details, upload one picture, and confirm your purchase choice.')
       .setConfirmationMessage('Thank you. Your response has been received by the SJCC media team.')
       .setPublishingSummary(false).setShowLinkToRespondAgain(false);
     form.addTextItem().setTitle(TITLES[0]).setRequired(true);
@@ -78,15 +78,16 @@ function doPost(e) {
     const secret = PropertiesService.getScriptProperties().getProperty('DASHBOARD_SECRET');
     const stamp = Number(request.timestamp);
     if (!secret || !Number.isFinite(stamp) || Math.abs(Date.now() - stamp) > 60000) throw new Error('Unauthorized');
-    const message = String(stamp) + ':' + request.action + ':' + String(request.id || '');
+    const message = String(stamp) + ':' + request.action + ':' + String(request.id || '') + (request.payload === undefined ? '' : ':' + request.payload);
     const expected = Utilities.computeHmacSha256Signature(message, secret).map(b => ('0' + ((b + 256) % 256).toString(16)).slice(-2)).join('');
     const actual = String(request.signature || '');
     let mismatch = actual.length ^ expected.length;
     for (let i = 0; i < expected.length; i++) mismatch |= expected.charCodeAt(i) ^ (actual.charCodeAt(i) || 0);
     if (mismatch) throw new Error('Unauthorized');
+    if (['site', 'adminSettings', 'saveSite', 'saveForm', 'updateRecord', 'archiveRecord'].includes(request.action)) return json(adminAction(request));
     const sheet = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('DATA_SHEET_ID')).getSheetByName('Dashboard records');
     const rows = sheet.getDataRange().getValues().slice(1);
-    if (request.action === 'list') return json({ok: true, records: rows.filter(r => r[0]).map(r => ({id: String(r[0]), submittedAt: r[1], name: r[2], registration: r[3], className: r[4], contact: r[5], willing: r[6], signature: r[7], hasPhoto: Boolean(r[8])}))});
+    if (request.action === 'list') return json({ok: true, records: rows.filter(r => r[0]).map(r => ({id: String(r[0]), submittedAt: r[1], name: r[2], registration: r[3], className: r[4], contact: r[5], willing: r[6], signature: r[7], hasPhoto: Boolean(r[8]), archived: r[10] === true, version: String(r[11] || r[1])}))});
     if (request.action === 'photo') {
       const row = rows.find(r => String(r[0]) === String(request.id));
       if (!row || !row[8]) throw new Error('Picture not found');
@@ -96,7 +97,69 @@ function doPost(e) {
       return json({ok: true, mime: blob.getContentType(), data: Utilities.base64Encode(blob.getBytes())});
     }
     throw new Error('Unknown action');
-  } catch (error) { console.error(String(error)); return json({ok: false, error: 'Request could not be completed.'}); }
+  } catch (error) { console.error(String(error)); return json({ok: false, error: error.message === 'This submission changed. Refresh and try again.' ? error.message : 'Request could not be completed.'}); }
 }
 
 function json(value) { return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON); }
+
+function upgradeAdmin() {
+  FormApp.openById(FORM_ID).setDescription('Enter your details, upload one picture, and confirm your purchase choice.');
+  const sheet = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('DATA_SHEET_ID')).getSheetByName('Dashboard records');
+  sheet.getRange(1, 11, 1, 2).setValues([['Archived', 'Updated at']]);
+  console.log('Admin tools enabled and Google Form description shortened.');
+}
+
+function adminAction(request) {
+  const props = PropertiesService.getScriptProperties();
+  const content = JSON.parse(props.getProperty('SITE_CONTENT') || '{}');
+  if (request.action === 'site') return {ok: true, content};
+  if (request.action === 'adminSettings') {
+    const form = FormApp.openById(FORM_ID);
+    return {ok: true, content, form: {title: form.getTitle(), description: form.getDescription(), confirmation: form.getConfirmationMessage(), accepting: form.isAcceptingResponses()}};
+  }
+  if (typeof request.payload !== 'string') throw new Error('Signed payload required');
+  const input = JSON.parse(request.payload);
+  if (request.action === 'saveSite') {
+    const keys = ['brandName','eyebrow','headline','subheadline','buttonLabel','requestTitle','requestDescription','detailsTitle','detailsBody','photoTitle','photoBody','classExample','classHint','footerLine','announcement','theme'];
+    if (!input || !keys.every(k => typeof input[k] === 'string' && input[k].length <= 600 && (k === 'announcement' || input[k].trim()))) throw new Error('Invalid content');
+    if (!['forest','blue','clay'].includes(input.theme)) throw new Error('Invalid palette');
+    const cleaned = {}; keys.forEach(k => cleaned[k] = input[k].trim());
+    const serialized = JSON.stringify(cleaned);
+    if (Utilities.newBlob(serialized).getBytes().length > 8000) throw new Error('Content too large');
+    props.setProperty('SITE_CONTENT', serialized);
+    return {ok: true, content: cleaned};
+  }
+  if (request.action === 'saveForm') {
+    if (!input || typeof input.accepting !== 'boolean' || !['title','description','confirmation'].every(k => typeof input[k] === 'string' && input[k].trim() && input[k].length < 1500)) throw new Error('Invalid settings');
+    const form = FormApp.openById(FORM_ID);
+    form.setTitle(input.title.trim()).setDescription(input.description.trim()).setConfirmationMessage(input.confirmation.trim()).setAcceptingResponses(input.accepting);
+    return {ok: true};
+  }
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const sheet = SpreadsheetApp.openById(props.getProperty('DATA_SHEET_ID')).getSheetByName('Dashboard records');
+    const rows = sheet.getDataRange().getValues();
+    const index = rows.findIndex((r, i) => i > 0 && String(r[0]) === String(request.id));
+    if (index < 1) throw new Error('Submission not found');
+    const row = rows[index].slice(); while (row.length < 12) row.push('');
+    if (String(row[11] || row[1]) !== input.version) throw new Error('This submission changed. Refresh and try again.');
+    if (request.action === 'archiveRecord') {
+      if (typeof input.archived !== 'boolean') throw new Error('Invalid archive setting');
+      row[10] = input.archived;
+    } else if (request.action === 'updateRecord') {
+      if (!['name','registration','className','contact','signature'].every(k => typeof input[k] === 'string' && input[k].trim() && input[k].length <= 500) || !['Yes','No'].includes(input.willing)) throw new Error('Invalid details');
+      const group = className(input.className); if (!group) throw new Error('Invalid class');
+      if (group !== row[4] && row[8]) {
+        const root = DriveApp.getFolderById(props.getProperty('PICTURES_FOLDER_ID'));
+        const folders = root.getFoldersByName(group);
+        DriveApp.getFileById(String(row[8])).moveTo(folders.hasNext() ? folders.next() : root.createFolder(group));
+      }
+      const safe = v => /^[=+\-@]/.test(v) ? "'" + v : v;
+      row[2] = safe(input.name.trim()); row[3] = safe(input.registration.trim()); row[4] = group;
+      row[5] = safe(input.contact.trim()); row[6] = input.willing; row[7] = safe(input.signature.trim());
+    } else throw new Error('Invalid action');
+    row[11] = new Date().toISOString();
+    sheet.getRange(index + 1, 1, 1, 12).setValues([row.slice(0, 12)]);
+    return {ok: true};
+  } finally { lock.releaseLock(); }
+}

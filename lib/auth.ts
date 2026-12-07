@@ -2,6 +2,11 @@ import 'server-only';
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 export const COOKIE = 'sjcc_session';
+export function usernameMatches(username:string) {
+  const expected=process.env.ADMIN_USERNAME||'';
+  const a=Buffer.from(username),b=Buffer.from(expected);
+  return Boolean(expected)&&a.length===b.length&&timingSafeEqual(a,b);
+}
 export function passwordMatches(password:string) {
   const [salt, expected] = (process.env.ADMIN_PASSWORD_HASH || '').split(':');
   if (!salt || !expected || password.length > 256) return false;
