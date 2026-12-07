@@ -79,7 +79,7 @@ function doPost(e) {
     const stamp = Number(request.timestamp);
     if (!secret || !Number.isFinite(stamp) || Math.abs(Date.now() - stamp) > 60000) throw new Error('Unauthorized');
     const message = String(stamp) + ':' + request.action + ':' + String(request.id || '') + (request.payload === undefined ? '' : ':' + request.payload);
-    const expected = Utilities.computeHmacSha256Signature(message, secret).map(b => ('0' + ((b + 256) % 256).toString(16)).slice(-2)).join('');
+    const expected = Utilities.computeHmacSha256Signature(message, secret, Utilities.Charset.UTF_8).map(b => ('0' + ((b + 256) % 256).toString(16)).slice(-2)).join('');
     const actual = String(request.signature || '');
     let mismatch = actual.length ^ expected.length;
     for (let i = 0; i < expected.length; i++) mismatch |= expected.charCodeAt(i) ^ (actual.charCodeAt(i) || 0);
