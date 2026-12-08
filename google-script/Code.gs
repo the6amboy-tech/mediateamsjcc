@@ -64,7 +64,7 @@ function saveSubmission(e) {
       DriveApp.getFileById(photoId).moveTo(folder);
     }
     const safe = value => /^[=+\-@]/.test(String(value || '')) ? "'" + value : String(value || '');
-    sheet.appendRow([id, e.response.getTimestamp().toISOString(), safe(answers[TITLES[0]]), safe(answers[TITLES[1]]), group, safe(answers[TITLES[3]]), safe(answers[TITLES[4]]), safe(answers[TITLES[5]]), photoId, safe(answers[TITLES[2]])]);
+    sheet.appendRow([id, e.response.getTimestamp().toISOString(), safe(answers[TITLES[0]]), safe(answers[TITLES[1]]), group, safe(answers[TITLES[3]]), safe(answers[TITLES[4]]), safe(answers[TITLES[5]]), photoId, safe(answers[TITLES[2]]), false, '', 'Pending', '', safe(answers['Add caption to your image'])]);
   } finally { lock.releaseLock(); }
 }
 
@@ -87,7 +87,7 @@ function doPost(e) {
     if (['site', 'adminSettings', 'saveSite', 'saveForm', 'updateRecord', 'archiveRecord', 'reviewRecord'].includes(request.action)) return json(adminAction(request));
     const sheet = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('DATA_SHEET_ID')).getSheetByName('Dashboard records');
     const rows = sheet.getDataRange().getValues().slice(1);
-    if (request.action === 'list') return json({ok: true, records: rows.filter(r => r[0]).map(r => ({id: String(r[0]), submittedAt: r[1], name: r[2], registration: r[3], className: r[4], contact: r[5], willing: r[6], signature: r[7], hasPhoto: Boolean(r[8]), archived: r[10] === true, version: String(r[11] || r[1]), status: ['Approved','Rejected'].includes(r[12]) ? r[12] : 'Pending'}))});
+    if (request.action === 'list') return json({ok: true, records: rows.filter(r => r[0]).map(r => ({id: String(r[0]), submittedAt: r[1], name: r[2], registration: r[3], className: r[4], contact: r[5], willing: r[6], signature: r[7], hasPhoto: Boolean(r[8]), archived: r[10] === true, version: String(r[11] || r[1]), status: ['Approved','Rejected'].includes(r[12]) ? r[12] : 'Pending', caption: String(r[14] || '')}))});
     if (request.action === 'photo') {
       const row = rows.find(r => String(r[0]) === String(request.id));
       if (!row || !row[8]) throw new Error('Picture not found');
@@ -121,6 +121,8 @@ function adminAction(request) {
   const input = JSON.parse(request.payload);
   if (request.action === 'saveSite') {
     const keys = ['brandName','eyebrow','headline','subheadline','buttonLabel','requestTitle','requestDescription','detailsTitle','detailsBody','photoTitle','photoBody','classExample','classHint','footerLine','announcement','theme'];
+    if (input.uploadInstructions === undefined) input.uploadInstructions = 'Max one photo per person. Only group photos should be uploaded.';
+    keys.push('uploadInstructions');
     if (!input || !keys.every(k => typeof input[k] === 'string' && input[k].length <= 600 && (k === 'announcement' || input[k].trim()))) throw new Error('Invalid content');
     if (!['forest','blue','clay'].includes(input.theme)) throw new Error('Invalid palette');
     const cleaned = {}; keys.forEach(k => cleaned[k] = input[k].trim());
@@ -141,7 +143,7 @@ function adminAction(request) {
     const rows = sheet.getDataRange().getValues();
     const index = rows.findIndex((r, i) => i > 0 && String(r[0]) === String(request.id));
     if (index < 1) throw new Error('Submission not found');
-    const row = rows[index].slice(); while (row.length < 14) row.push('');
+    const row = rows[index].slice(); while (row.length < 15) row.push('');
     if (String(row[11] || row[1]) !== input.version) throw new Error('This submission changed. Refresh and try again.');
     if (request.action === 'reviewRecord') {
       if (!['Pending','Approved','Rejected'].includes(input.status)) throw new Error('Invalid review status');
@@ -160,9 +162,24 @@ function adminAction(request) {
       const safe = v => /^[=+\-@]/.test(v) ? "'" + v : v;
       row[2] = safe(input.name.trim()); row[3] = safe(input.registration.trim()); row[4] = group;
       row[5] = safe(input.contact.trim()); row[6] = input.willing; row[7] = safe(input.signature.trim());
+      if (input.caption !== undefined) {
+        if (typeof input.caption !== 'string' || input.caption.length > 2000) throw new Error('Invalid caption');
+        row[14] = safe(input.caption.trim());
+      }
     } else throw new Error('Invalid action');
     row[11] = new Date().toISOString();
-    sheet.getRange(index + 1, 1, 1, 14).setValues([row.slice(0, 14)]);
+    sheet.getRange(index + 1, 1, 1, 15).setValues([row.slice(0, 15)]);
     return {ok: true};
   } finally { lock.releaseLock(); }
+}
+
+function addCaptionQuestion() {
+  const form = FormApp.openById(FORM_ID);
+  const title = 'Add caption to your image';
+  if (!form.getItems().some(item => item.getTitle() === title)) {
+    form.addParagraphTextItem().setTitle(title).setHelpText('Type the caption you would like to add to your group photo.').setRequired(false);
+  }
+  const sheet = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('DATA_SHEET_ID')).getSheetByName('Dashboard records');
+  sheet.getRange(1, 15).setValue('Caption');
+  console.log('Caption question is ready. Existing form link: ' + form.getPublishedUrl());
 }

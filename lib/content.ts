@@ -8,11 +8,12 @@ export const defaultContent = {
   photoTitle:'The moment you chose',photoBody:'One picture, your Yes or No, and your name as a signature.',
   classExample:'2 BBA B',classHint:'Year, course and section. All in one field.',
   footerLine:'For the moments that make college, college.',
-  announcement:'',theme:'forest'
+  announcement:'',theme:'forest',
+  uploadInstructions:'Max one photo per person. Only group photos should be uploaded.'
 };
 export type SiteContent=typeof defaultContent;
 export type FormSettings={title:string;description:string;confirmation:string;accepting:boolean};
-export const contentLabels:Record<keyof SiteContent,string>={brandName:'Brand name',eyebrow:'Small heading',headline:'Main headline',subheadline:'Introduction',buttonLabel:'Form button text',requestTitle:'Request section title',requestDescription:'Request section description',detailsTitle:'Details heading',detailsBody:'Details description',photoTitle:'Picture heading',photoBody:'Picture description',classExample:'Class example',classHint:'Class helper text',footerLine:'Footer text',announcement:'Announcement (optional)',theme:'Colour palette'};
+export const contentLabels:Record<keyof SiteContent,string>={brandName:'Brand name',eyebrow:'Small heading',headline:'Main headline',subheadline:'Introduction',buttonLabel:'Form button text',requestTitle:'Request section title',requestDescription:'Request section description',detailsTitle:'Details heading',detailsBody:'Details description',photoTitle:'Picture heading',photoBody:'Picture description',classExample:'Class example',classHint:'Class helper text',footerLine:'Footer text',announcement:'Announcement (optional)',theme:'Colour palette',uploadInstructions:'Upload instructions'};
 export function validateContent(input:unknown):SiteContent {
   if(!input||typeof input!=='object')throw Error('Enter your website content.');
   const data=input as Record<string,unknown>,result={...defaultContent};
