@@ -16,7 +16,7 @@ export async function POST(req:Request){
     else if(body.action==='saveForm'){
       const f=body.form;if(!f||typeof f.accepting!=='boolean'||!['title','description','confirmation'].every(k=>typeof f[k]==='string'&&f[k].trim().length>0&&f[k].length<1500))throw Error('Check the form title, description and confirmation message.');result=await googleRequest('saveForm','',f);
     }else if(body.action==='updateRecord'){
-      const r=body.record;if(!r||!['id','version','name','registration','className','contact','signature'].every(k=>typeof r[k]==='string'&&r[k].trim().length>0&&r[k].length<=500)||!['Yes','No'].includes(r.willing)||(r.caption!==undefined&&(typeof r.caption!=='string'||r.caption.length>2000)))throw Error('Complete all student details and keep the caption under 2,000 characters.');result=await googleRequest('updateRecord',r.id,r);
+      const r=body.record;if(!r||!['id','version','name','contact','signature'].every(k=>typeof r[k]==='string'&&r[k].trim().length>0&&r[k].length<=500)||!['Yes','No'].includes(r.willing)||(r.caption!==undefined&&(typeof r.caption!=='string'||r.caption.length>2000)))throw Error('Complete all required details and keep the caption under 2,000 characters.');result=await googleRequest('updateRecord',r.id,r);
     }else if(body.action==='reviewRecord'){
       if(typeof body.id!=='string'||!body.id||body.id.length>500||typeof body.version!=='string'||!['Pending','Approved','Rejected'].includes(body.status))throw Error('Choose a valid review status.');result=await googleRequest('reviewRecord',body.id,{version:body.version,status:body.status});
     }else if(body.action==='archiveRecord'){

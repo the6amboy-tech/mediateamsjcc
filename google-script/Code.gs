@@ -41,7 +41,9 @@ function className(value) {
   return String(value || '').normalize('NFKC').trim().toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim().replace(/^(\d)([A-Z])/, '$1 $2');
 }
 
-function saveSubmission(e) {
+function saveTeacherSubmission(e) { saveSubmission(e, true); }
+
+function saveSubmission(e, teacher) {
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -56,7 +58,7 @@ function saveSubmission(e) {
       if (r.getItem().getType() === FormApp.ItemType.FILE_UPLOAD) photoId = String((r.getResponse() || [])[0] || '');
       else answers[r.getItem().getTitle()] = r.getResponse();
     });
-    const group = className(answers[TITLES[2]]) || 'UNSPECIFIED';
+    const group = teacher ? 'Teachers' : className(answers[TITLES[2]]) || 'UNSPECIFIED';
     if (photoId) {
       const root = DriveApp.getFolderById(props.getProperty('PICTURES_FOLDER_ID'));
       const folders = root.getFoldersByName(group);
@@ -64,7 +66,7 @@ function saveSubmission(e) {
       DriveApp.getFileById(photoId).moveTo(folder);
     }
     const safe = value => /^[=+\-@]/.test(String(value || '')) ? "'" + value : String(value || '');
-    sheet.appendRow([id, e.response.getTimestamp().toISOString(), safe(answers[TITLES[0]]), safe(answers[TITLES[1]]), group, safe(answers[TITLES[3]]), safe(answers[TITLES[4]]), safe(answers[TITLES[5]]), photoId, safe(answers[TITLES[2]]), false, '', 'Pending', '', safe(answers['Add caption to your image'])]);
+    sheet.appendRow([id, e.response.getTimestamp().toISOString(), safe(answers[TITLES[0]]), safe(answers[TITLES[1]]), group, safe(answers[TITLES[3]]), safe(answers[TITLES[4]]), safe(answers[TITLES[5]]), photoId, safe(answers[TITLES[2]]), false, '', 'Pending', '', safe(answers['Add caption to your image']), teacher ? 'Teachers' : 'Students']);
   } finally { lock.releaseLock(); }
 }
 
@@ -87,7 +89,7 @@ function doPost(e) {
     if (['site', 'adminSettings', 'saveSite', 'saveForm', 'updateRecord', 'archiveRecord', 'reviewRecord'].includes(request.action)) return json(adminAction(request));
     const sheet = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('DATA_SHEET_ID')).getSheetByName('Dashboard records');
     const rows = sheet.getDataRange().getValues().slice(1);
-    if (request.action === 'list') return json({ok: true, records: rows.filter(r => r[0]).map(r => ({id: String(r[0]), submittedAt: r[1], name: r[2], registration: r[3], className: r[4], contact: r[5], willing: r[6], signature: r[7], hasPhoto: Boolean(r[8]), archived: r[10] === true, version: String(r[11] || r[1]), status: ['Approved','Rejected'].includes(r[12]) ? r[12] : 'Pending', caption: String(r[14] || '')}))});
+    if (request.action === 'list') return json({ok: true, records: rows.filter(r => r[0]).map(r => ({id: String(r[0]), submittedAt: r[1], name: r[2], registration: r[3], className: r[4], contact: r[5], willing: r[6], signature: r[7], hasPhoto: Boolean(r[8]), archived: r[10] === true, version: String(r[11] || r[1]), status: ['Approved','Rejected'].includes(r[12]) ? r[12] : 'Pending', caption: String(r[14] || ''), audience: r[15] === 'Teachers' ? 'Teachers' : 'Students'}))});
     if (request.action === 'photo') {
       const row = rows.find(r => String(r[0]) === String(request.id));
       if (!row || !row[8]) throw new Error('Picture not found');
@@ -143,7 +145,7 @@ function adminAction(request) {
     const rows = sheet.getDataRange().getValues();
     const index = rows.findIndex((r, i) => i > 0 && String(r[0]) === String(request.id));
     if (index < 1) throw new Error('Submission not found');
-    const row = rows[index].slice(); while (row.length < 15) row.push('');
+    const row = rows[index].slice(); while (row.length < 16) row.push('');
     if (String(row[11] || row[1]) !== input.version) throw new Error('This submission changed. Refresh and try again.');
     if (request.action === 'reviewRecord') {
       if (!['Pending','Approved','Rejected'].includes(input.status)) throw new Error('Invalid review status');
@@ -152,15 +154,16 @@ function adminAction(request) {
       if (typeof input.archived !== 'boolean') throw new Error('Invalid archive setting');
       row[10] = input.archived;
     } else if (request.action === 'updateRecord') {
-      if (!['name','registration','className','contact','signature'].every(k => typeof input[k] === 'string' && input[k].trim() && input[k].length <= 500) || !['Yes','No'].includes(input.willing)) throw new Error('Invalid details');
-      const group = className(input.className); if (!group) throw new Error('Invalid class');
+      const teacher = row[15] === 'Teachers';
+      if (!(teacher ? ['name','contact','signature'] : ['name','registration','className','contact','signature']).every(k => typeof input[k] === 'string' && input[k].trim() && input[k].length <= 500) || !['Yes','No'].includes(input.willing)) throw new Error('Invalid details');
+      const group = teacher ? 'Teachers' : className(input.className); if (!group) throw new Error('Invalid class');
       if (group !== row[4] && row[8]) {
         const root = DriveApp.getFolderById(props.getProperty('PICTURES_FOLDER_ID'));
         const folders = root.getFoldersByName(group);
         DriveApp.getFileById(String(row[8])).moveTo(folders.hasNext() ? folders.next() : root.createFolder(group));
       }
       const safe = v => /^[=+\-@]/.test(v) ? "'" + v : v;
-      row[2] = safe(input.name.trim()); row[3] = safe(input.registration.trim()); row[4] = group;
+      row[2] = safe(input.name.trim()); row[3] = teacher ? '' : safe(input.registration.trim()); row[4] = group;
       row[5] = safe(input.contact.trim()); row[6] = input.willing; row[7] = safe(input.signature.trim());
       if (input.caption !== undefined) {
         if (typeof input.caption !== 'string' || input.caption.length > 2000) throw new Error('Invalid caption');
@@ -168,7 +171,7 @@ function adminAction(request) {
       }
     } else throw new Error('Invalid action');
     row[11] = new Date().toISOString();
-    sheet.getRange(index + 1, 1, 1, 15).setValues([row.slice(0, 15)]);
+    sheet.getRange(index + 1, 1, 1, 16).setValues([row.slice(0, 16)]);
     return {ok: true};
   } finally { lock.releaseLock(); }
 }
@@ -183,3 +186,34 @@ function addCaptionQuestion() {
   sheet.getRange(1, 15).setValue('Caption');
   console.log('Caption question is ready. Existing form link: ' + form.getPublishedUrl());
 }
+
+function setupTeacherForm() {
+  const props = PropertiesService.getScriptProperties();
+  const form = FormApp.openById('1ffBiH85FU71-qTmX1GaY66JGu9mjcklhO0PSd_w9c9g');
+  form.setTitle('SJCC Media Team — Faculty Memories').setDescription(TEACHER_DESCRIPTION)
+    .setConfirmationMessage('Thank you. Your memory has been received by the SJCC Media Team.')
+    .setPublishingSummary(false).setShowLinkToRespondAgain(false);
+  form.getItems().filter(i => ['Registration number','Class'].includes(i.getTitle())).reverse().forEach(i => form.deleteItem(i));
+  const caption = form.getItems().find(i => i.getTitle() === 'Add caption to your image');
+  if (caption) caption.asParagraphTextItem().setHelpText('Type the caption you would like to add to your photograph.');
+  if (!props.getProperty('TEACHER_DESTINATION_READY')) {
+    form.setDestination(FormApp.DestinationType.SPREADSHEET, props.getProperty('DATA_SHEET_ID'));
+    props.setProperty('TEACHER_DESTINATION_READY', 'true');
+  }
+  props.setProperty('TEACHER_FORM_ID', form.getId());
+  props.setProperty('TEACHER_FORM_URL', form.getPublishedUrl());
+  const sheet = SpreadsheetApp.openById(props.getProperty('DATA_SHEET_ID')).getSheetByName('Dashboard records');
+  sheet.getRange(1,16).setValue('Audience');
+  if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'saveTeacherSubmission')) ScriptApp.newTrigger('saveTeacherSubmission').forForm(form).onFormSubmit().create();
+  console.log('Teacher form: ' + form.getPublishedUrl());
+}
+const TEACHER_DESCRIPTION = `WALK DOWN MEMORY LANE
+Moments of Togetherness: A Christmas Celebration
+
+This Christmas, the Media Team invites our beloved faculty to be a part of Walk Down Memory Lane – Moments of Togetherness, a celebration of the people and moments that make life special.
+
+We invite you to share photographs with your family, friends and loved ones, capturing the joy, warmth and togetherness that make this festive season memorable.
+
+Let these photographs bring a little piece of your world to our college hallways, creating a celebration of love, laughter and cherished memories.
+
+Because Christmas is all about togetherness, and every beautiful memory deserves to be celebrated.`;

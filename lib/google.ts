@@ -1,7 +1,7 @@
 import 'server-only';
 import { createHmac } from 'node:crypto';
 export type ReviewStatus='Pending'|'Approved'|'Rejected';
-export type Submission = {id:string;submittedAt:string;name:string;registration:string;className:string;contact:string;willing:string;signature:string;hasPhoto:boolean;archived:boolean;version:string;status:ReviewStatus;caption?:string};
+export type Submission = {id:string;submittedAt:string;name:string;registration:string;className:string;contact:string;willing:string;signature:string;hasPhoto:boolean;archived:boolean;version:string;status:ReviewStatus;audience?:'Students'|'Teachers';caption?:string};
 export async function googleRequest(action:'list'|'photo'|'site'|'adminSettings'|'saveSite'|'saveForm'|'updateRecord'|'archiveRecord'|'reviewRecord',id='',input?:unknown) {
   const url=process.env.GOOGLE_SCRIPT_URL,secret=process.env.GOOGLE_SCRIPT_SECRET;
   if(!url||!secret)throw Error('The Google connection is not configured yet.');
