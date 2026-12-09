@@ -1,13 +1,13 @@
 export const defaultContent = {
-  brandName:'SJCC', eyebrow:'THE MEDIA TEAM / PHOTO DESK',
-  headline:'Some moments\ndeserve a print.',
-  subheadline:'The faces, the friendships, the days you’ll talk about for years. Make your favourite college picture yours.',
-  buttonLabel:'Request your picture', requestTitle:'One picture. A lasting memory.',
-  requestDescription:'Share your details, add your picture, and tell us if you’d like to buy it. We’ll take it from there.',
-  detailsTitle:'A little about you', detailsBody:'Your name, registration number, class and contact number.',
-  photoTitle:'The moment you chose',photoBody:'One picture, your Yes or No, and your name as a signature.',
+  brandName:'SJCC', eyebrow:'MOMENTS OF TOGETHERNESS',
+  headline:'Walk down\nmemory lane.',
+  subheadline:'The friends, the celebrations, the little moments. Share a photograph that feels like your time at SJCC.',
+  buttonLabel:'Share your memory', requestTitle:'Your camera roll. Our shared story.',
+  requestDescription:'Walk Down Memory Lane brings our favourite college memories together. This Christmas, selected photographs will fill the hallways with the people and moments that make SJCC special.',
+  detailsTitle:'The days that made us.', detailsBody:'Friends, class pictures, celebrations. Share a moment from your life at SJCC.',
+  photoTitle:'A little piece of your world.',photoBody:'For our faculty: a photograph with family, friends or the people who make life special.',
   classExample:'2 BBA B',classHint:'Year, course and section. All in one field.',
-  footerLine:'For the moments that make college, college.',
+  footerLine:'Made of moments. Made by us.',
   announcement:'',theme:'forest',
   uploadInstructions:'Max one photo per person. Only group photos should be uploaded.'
 };
