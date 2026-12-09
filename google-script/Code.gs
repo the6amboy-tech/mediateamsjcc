@@ -41,7 +41,13 @@ function className(value) {
   return String(value || '').normalize('NFKC').trim().toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim().replace(/^(\d)([A-Z])/, '$1 $2');
 }
 
-function saveTeacherSubmission(e) { saveSubmission(e, true); }
+function saveTeacherSubmission(e) { backfillTeacherResponses(); }
+function backfillTeacherResponses() {
+  // Resolve responses from their own form; bound-form event proxies can use the student form context.
+  const responses = FormApp.openById('1ffBiH85FU71-qTmX1GaY66JGu9mjcklhO0PSd_w9c9g').getResponses();
+  responses.forEach(response => saveSubmission({response}, true));
+  console.log('Faculty responses synced: ' + responses.length);
+}
 
 function saveSubmission(e, teacher) {
   const lock = LockService.getScriptLock();
