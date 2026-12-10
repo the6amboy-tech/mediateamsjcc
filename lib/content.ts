@@ -1,13 +1,13 @@
 export const defaultContent = {
-  brandName:'SJCC', eyebrow:'SJCC MEDIA TEAM / DHWANI 2026',
-  headline:'The multiverse.\nIn focus.',
-  subheadline:'The Multiverse of Mysteries, through our lens. Discover the stories, the creativity and the people behind Dhwani.',
-  buttonLabel:'Submit your photograph', requestTitle:'Many worlds. One Dhwani.',
-  requestDescription:'Dhwani 2026 brings The Multiverse of Mysteries to St. Joseph’s College of Commerce on 17 and 18 December. Explore the fest through our media team’s photography, films and featured stories.',
+  brandName:'SJCC', eyebrow:'SJCC MEDIA TEAM / CAMPUS STORIES',
+  headline:'Campus life.\nIn focus.',
+  subheadline:'Discover the stories, creativity and people of St. Joseph’s College of Commerce through the lens of the Media Team.',
+  buttonLabel:'Submit your photograph', requestTitle:'Capture the moments.',
+  requestDescription:'Share photographs and memories from life at St. Joseph’s College of Commerce. The Media Team turns student and faculty perspectives into stories, films and featured work.',
   detailsTitle:'Student photographs.', detailsBody:'Share your photographs with the SJCC Media Team through the student submission form.',
   photoTitle:'Faculty photographs.',photoBody:'A dedicated submission form for faculty photographs, captions and memories.',
   classExample:'2 BBA B',classHint:'Year, course and section. All in one field.',
-  footerLine:'Dhwani 2026 · The Multiverse of Mysteries.',
+  footerLine:'SJCC Media Team · Stories, photography and film.',
   announcement:'',theme:'forest',
   uploadInstructions:'Max one photo per person. Only group photos should be uploaded.'
 };
