@@ -1,13 +1,13 @@
 export const defaultContent = {
-  brandName:'SJCC', eyebrow:'MOMENTS OF TOGETHERNESS',
-  headline:'Walk down\nmemory lane.',
-  subheadline:'The friends, the celebrations, the little moments. Share a photograph that feels like your time at SJCC.',
-  buttonLabel:'Share your memory', requestTitle:'Your camera roll. Our shared story.',
-  requestDescription:'Walk Down Memory Lane brings our favourite college memories together. This Christmas, selected photographs will fill the hallways with the people and moments that make SJCC special.',
-  detailsTitle:'The days that made us.', detailsBody:'Friends, class pictures, celebrations. Share a moment from your life at SJCC.',
-  photoTitle:'A little piece of your world.',photoBody:'For our faculty: a photograph with family, friends or the people who make life special.',
+  brandName:'SJCC', eyebrow:'SJCC MEDIA TEAM / DHWANI 2026',
+  headline:'The multiverse.\nIn focus.',
+  subheadline:'The Multiverse of Mysteries, through our lens. Discover the stories, the creativity and the people behind Dhwani.',
+  buttonLabel:'Submit your photograph', requestTitle:'Many worlds. One Dhwani.',
+  requestDescription:'Dhwani 2026 brings The Multiverse of Mysteries to St. Joseph’s College of Commerce on 17 and 18 December. Explore the fest through our media team’s photography, films and featured stories.',
+  detailsTitle:'Student photographs.', detailsBody:'Share your photographs with the SJCC Media Team through the student submission form.',
+  photoTitle:'Faculty photographs.',photoBody:'A dedicated submission form for faculty photographs, captions and memories.',
   classExample:'2 BBA B',classHint:'Year, course and section. All in one field.',
-  footerLine:'Made of moments. Made by us.',
+  footerLine:'Dhwani 2026 · The Multiverse of Mysteries.',
   announcement:'',theme:'forest',
   uploadInstructions:'Max one photo per person. Only group photos should be uploaded.'
 };
