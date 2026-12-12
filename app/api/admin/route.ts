@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath,revalidateTag } from 'next/cache';
-import { authenticated,sameOrigin } from '@/lib/auth';
+import { currentRole,sameOrigin } from '@/lib/auth';
 import { googleRequest } from '@/lib/google';
 import { validateContent } from '@/lib/content';
 export const maxDuration=60;
 const headers={'Cache-Control':'private, no-store'};
-export async function GET(){if(!await authenticated())return NextResponse.json({error:'Please sign in.'},{status:401,headers});try{return NextResponse.json(await googleRequest('adminSettings'),{headers});}catch{return NextResponse.json({error:'Could not load settings. Please try again.'},{status:503,headers});}}
+export async function GET(){const role=await currentRole();if(!role)return NextResponse.json({error:'Please sign in.'},{status:401,headers});if(role!=='admin')return NextResponse.json({error:'This account has view-only access.'},{status:403,headers});try{return NextResponse.json(await googleRequest('adminSettings'),{headers});}catch{return NextResponse.json({error:'Could not load settings. Please try again.'},{status:503,headers});}}
 export async function POST(req:Request){
-  if(!await authenticated())return NextResponse.json({error:'Please sign in.'},{status:401,headers});
+  const role=await currentRole();if(!role)return NextResponse.json({error:'Please sign in.'},{status:401,headers});if(role!=='admin')return NextResponse.json({error:'This account has view-only access.'},{status:403,headers});
   if(!sameOrigin(req))return NextResponse.json({error:'Request not allowed.'},{status:403,headers});
   try{
     if(Number(req.headers.get('content-length')||0)>24000)throw Error('This request is too large.');

@@ -51,3 +51,9 @@ Student details can be corrected in the dashboard while the original Form respon
 ## Submission review
 
 Every submission starts Pending. Admins can approve, reject, or return a request to Pending from its detail view. Review badges, counts and a filter show the current decision. Status and review time are stored with the Google-backed dashboard record. Editing details, changing classes and archiving preserve the review status. Review decisions do not send notifications or change the student’s original Google Form response.
+
+### Application viewer
+
+The server supports administrator and viewer sessions. Configure `VIEWER_USERNAME` and a scrypt `VIEWER_PASSWORD_HASH` in the hosting environment to enable the viewer account. The viewer can read student and faculty applications and photo previews, but cannot access admin settings or call any mutation action. Export/download controls are available to administrators only. Session roles are signed; the browser cannot choose its permissions.
+
+Run `node tests/viewer-access.cjs` to verify role separation, session tampering/expiry, viewer UI controls, and server restrictions.
