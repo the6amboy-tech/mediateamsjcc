@@ -17,7 +17,7 @@ export async function GET(req:Request){
       if(original){
         const metadata=await image.metadata();
         const mime=metadata.format==='jpeg'?'image/jpeg':metadata.format==='png'?'image/png':metadata.format==='webp'?'image/webp':null;
-        if(!mime)return NextResponse.json({error:'This image format cannot be exported.'},{status:415,headers});
+        if(!mime){const printable=await image.rotate().jpeg({quality:95}).toBuffer();return new Response(new Uint8Array(printable),{headers:{...headers,'Content-Type':'image/jpeg','Content-Disposition':'attachment','X-Content-Type-Options':'nosniff'}});}
         return new Response(new Uint8Array(source),{headers:{...headers,'Content-Type':mime,'Content-Disposition':'attachment','X-Content-Type-Options':'nosniff'}});
       }
       const data=await image.rotate().resize({width:1400,height:1400,fit:'inside',withoutEnlargement:true}).jpeg({quality:85}).toBuffer();return new Response(new Uint8Array(data),{headers:{...headers,'Content-Type':'image/jpeg','Content-Disposition':'inline'}});
