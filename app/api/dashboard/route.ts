@@ -16,7 +16,7 @@ export async function GET(req:Request){
       const image=sharp(source,{limitInputPixels:40000000});
       if(original){
         const metadata=await image.metadata();
-        const mime=metadata.format==='jpeg'?'image/jpeg':metadata.format==='png'?'image/png':metadata.format==='webp'?'image/webp':null;
+        const mime=metadata.format==='jpeg'?'image/jpeg':metadata.format==='png'?'image/png':metadata.format==='webp'?'image/webp':metadata.format==='heif'?'image/heif':metadata.format==='avif'?'image/avif':metadata.format==='tiff'?'image/tiff':metadata.format==='gif'?'image/gif':null;
         if(!mime){const printable=await image.rotate().jpeg({quality:95}).toBuffer();return new Response(new Uint8Array(printable),{headers:{...headers,'Content-Type':'image/jpeg','Content-Disposition':'attachment','X-Content-Type-Options':'nosniff'}});}
         return new Response(new Uint8Array(source),{headers:{...headers,'Content-Type':mime,'Content-Disposition':'attachment','X-Content-Type-Options':'nosniff'}});
       }
